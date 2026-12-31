@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="JVF Mía K v5" />
   <meta name="theme-color" content="#047857" />
   <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23047857'/%3E%3Ctext x='90' y='88' font-family='Arial,sans-serif' font-size='50' font-weight='800' fill='%23ffffff' text-anchor='middle'%3EJVF%3C/text%3E%3Ctext x='90' y='132' font-family='Arial,sans-serif' font-size='26' font-weight='700' fill='%23d1fae5' text-anchor='middle'%3EM%C3%8DA%20K%20v5%3C/text%3E%3C/svg%3E" />
-  <title>JVF Đo Đếm Mía – Hệ Số K (v5)</title>
+  <title>JVF Đo Đếm Mía – Hệ Số K (v5.3)</title>
   <style>
     /* =====================================================================
        DESIGN TOKENS – Tối ưu ngoài nắng gắt, tương phản cao cho iPhone Safari
@@ -442,6 +442,77 @@
       text-align: center;
       box-shadow: 0 4px 16px rgba(15, 23, 42, 0.25);
     }
+    
+    /* VOICE INPUT & SMART PARSER */
+    .voice-box {
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      border-radius: 11px;
+      padding: 9px 10px;
+      margin-bottom: 10px;
+    }
+    body.lot-dc .voice-box {
+      background: #fff7ed;
+      border-color: #fdba74;
+    }
+    .voice-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .voice-btn {
+      flex-shrink: 0;
+      min-height: 40px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 800;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+    }
+    .voice-btn.recording {
+      background: #dc2626 !important;
+      animation: voicePulse 1s infinite;
+    }
+    @keyframes voicePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+      50% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); }
+    }
+    .voice-status {
+      font-size: 11.5px;
+      color: #334155;
+      margin-top: 5px;
+      line-height: 1.35;
+    }
+    .voice-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+    }
+    .voice-toggle input {
+      width: 16px;
+      height: 16px;
+      min-height: 16px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+    /* DESCRIPTIVE STATS */
+    .desc-table th.metric-col, .desc-table td.metric-col {
+      position: sticky;
+      left: 0;
+      background: #f8fafc;
+      z-index: 2;
+      font-weight: 700;
+      min-width: 158px;
+      border-right: 1px solid var(--border);
+    }
+    .desc-table thead th.metric-col { background: #f1f5f9; z-index: 3; }
+    .desc-sub { font-size: 10.5px; color: var(--muted); font-weight: 500; display: block; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .hidden { display: none !important; }
   </style>
@@ -453,7 +524,7 @@
       <div class="brand">
         <div class="brand-badge">JVF</div>
         <div>
-          <div class="brand-title">Đo Đếm Mía – Hệ Số K (v5)</div>
+          <div class="brand-title">Đo Đếm Mía – Hệ Số K (v5.3)</div>
           <div class="brand-sub">
             <span id="onlineDot" class="status-dot"></span>
             <span id="onlineText">Offline • Đồng bộ hàng tự động</span>
@@ -547,6 +618,31 @@
       </div>
 
       <div class="card">
+        <div class="card-title">
+          <span>Thống kê mô tả chi tiết (chuẩn Excel)</span>
+          <button type="button" class="btn-outline-jvf btn-sm" onclick="copyDescriptiveStatsTSV()">📋 Copy Excel</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div class="field-group">
+            <label class="field-label">Phạm vi ruộng</label>
+            <select id="descSiteSelect" onchange="renderDescriptiveStats()"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Chọn lô phân tích</label>
+            <select id="descLotSelect" onchange="renderDescriptiveStats()">
+              <option value="jvf">Chỉ Lô JVF</option>
+              <option value="dc">Chỉ Lô Đối chứng</option>
+              <option value="both">Gộp cả 2 lô (JVF + ĐC)</option>
+            </select>
+          </div>
+        </div>
+        <div class="muted" style="margin-bottom:8px;">
+          Gồm đầy đủ 17 chỉ số chuẩn <b>Excel Analysis ToolPak</b> (có Sai số chuẩn, Trung vị, Yếu vị, Phương sai, Độ nhọn, Độ lệch, Khoảng tin cậy 95% theo phân phối Student-t và CV%).
+        </div>
+        <div class="table-wrap" id="reportDescStatsTable"></div>
+      </div>
+
+      <div class="card">
         <div class="card-title">Biểu đồ năng suất JVF vs ĐC (tấn/ha)</div>
         <div class="svg-box" id="reportYieldChart"></div>
       </div>
@@ -621,6 +717,18 @@
         <button type="button" class="btn-neutral btn-sm" onclick="closeSiteModal()">Đóng</button>
       </div>
       <div class="stack">
+        <div class="voice-box" style="margin-bottom:2px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+            <b style="font-size:12.5px; color:#065f46;">🎤 Đọc hoặc dán thông tin ruộng</b>
+            <span class="muted" style="font-size:11px;">Tự tách tên, SĐT, địa điểm, giống, ghi chú</span>
+          </div>
+          <div class="voice-row">
+            <button type="button" class="voice-btn" id="voiceSiteBtn" onclick="toggleVoice('site')">🎤 Đọc</button>
+            <input type="text" id="voiceSiteText" placeholder="VD: Nông dân Nguyễn Văn B, SĐT 0909123456, xã Sơn Hội, giống KK3" style="min-height:40px; font-size:14.5px !important;" />
+            <button type="button" class="btn-outline btn-sm" style="flex-shrink:0; min-height:40px;" onclick="applySiteVoiceText()">Điền</button>
+          </div>
+          <div id="voiceSiteStatus" class="voice-status">Bấm <b>🎤 Đọc</b> (hoặc dùng nút micro trên bàn phím iPhone) rồi bấm <b>Điền</b>.</div>
+        </div>
         <div class="field-group">
           <label class="field-label">Tên nông dân *</label>
           <input type="text" id="sm_farmerName" placeholder="VD: Nguyễn Văn A" />
@@ -2459,6 +2567,14 @@
                   <button type="button" class="btn-sm ${plot.countMode === 'total' ? 'btn-accent' : 'btn-neutral'}" onclick="switchCountMode('total')">Nhập tổng</button>
                 </div>
               </div>
+              <div class="voice-box">
+                <div class="voice-row">
+                  <button type="button" class="voice-btn" id="voiceCountBtn" onclick="toggleVoice('count')">🎤 Đọc cây</button>
+                  <input type="text" id="voiceCountText" placeholder="${plot.countMode === 'by_row' ? 'VD: hàng 1 38, hàng 2 37, hàng 3 39' : 'VD: tổng 114 cây'}" style="min-height:40px; font-size:14.5px !important;" />
+                  <button type="button" class="btn-outline btn-sm" style="flex-shrink:0; min-height:40px;" onclick="applyCountVoiceText()">Nhập</button>
+                </div>
+                <div id="voiceCountStatus" class="voice-status">Đọc số cây theo hàng hoặc đọc liền các số (VD: “38 37 39”).</div>
+              </div>
               ${plot.countMode === 'by_row' ? `
                 <div id="rowCountListContainer">${rowInputs}</div>
                 <div class="grid-2" style="margin-top:6px;">
@@ -2489,6 +2605,22 @@
                   <button type="button" class="btn-sm ${state.prefs.dTriple ? 'btn-accent' : 'btn-neutral'}" onclick="togglePref('dTriple')">${state.prefs.dTriple ? '✓ D 3 điểm' : 'D 3 điểm'}</button>
                   <button type="button" class="btn-sm ${state.prefs.useWeight ? 'btn-accent' : 'btn-neutral'}" onclick="togglePref('useWeight')">${state.prefs.useWeight ? '✓ Có cân W' : 'Có cân W'}</button>
                 </div>
+              </div>
+
+              <div class="voice-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+                  <b style="font-size:12.5px; color:var(--accent-dark);">🎤 Đọc số đo cây tự động</b>
+                  <label class="voice-toggle">
+                    <input type="checkbox" id="voiceAutoSaveChk" ${state.prefs.voiceAutoSave ? 'checked' : ''} onchange="state.prefs.voiceAutoSave=this.checked; saveState();" />
+                    <span>Tự lưu khi đủ H &amp; D</span>
+                  </label>
+                </div>
+                <div class="voice-row">
+                  <button type="button" class="voice-btn" id="voicePlantBtn" onclick="toggleVoice('plant')">🎤 Đọc H/D</button>
+                  <input type="text" id="voicePlantText" placeholder="VD: cao 2 mét 45, đường kính 2 phẩy 9, cân 1,72" style="min-height:40px; font-size:14.5px !important;" />
+                  <button type="button" class="btn-outline btn-sm" style="flex-shrink:0; min-height:40px;" onclick="applyPlantVoiceText()">Nhập</button>
+                </div>
+                <div id="voicePlantStatus" class="voice-status">Hỗ trợ tiếng Việt (“phẩy”, “chấm”, “mét”, “ký”) hoặc nhập gọn: <b>2,45 2,9</b>.</div>
               </div>
 
               <div class="grid-2" style="margin-bottom:8px;">
@@ -2806,6 +2938,13 @@
       const prev = sel.value;
       sel.innerHTML = state.sites.map(s => `<option value="${s.id}">${esc(s.farmerName)}</option>`).join('');
       if (prev && getSite(prev)) sel.value = prev;
+      const dSel = document.getElementById('descSiteSelect');
+      if (dSel) {
+        const dPrev = dSel.value || 'all';
+        dSel.innerHTML = `<option value="all">Tất cả ruộng (${state.sites.length})</option>` + state.sites.map(s => `<option value="${s.id}">${esc(s.farmerName)}</option>`).join('');
+        if (dPrev === 'all' || getSite(dPrev)) dSel.value = dPrev;
+      }
+      renderDescriptiveStats();
       renderEarlyForecast();
       const exMeta = document.getElementById('excelExportMeta');
       if (exMeta) exMeta.innerHTML = `File <b>.xlsx</b> (Arial 11pt, công thức Excel tự động): <b>1</b> sheet <b>Báo cáo tổng hợp</b> (chọn từng ruộng ở ô C4) + <b>${state.sites.length}</b> sheet báo cáo riêng cho từng ruộng + <b>1</b> sheet <b>Dữ liệu nguồn</b>.`;
@@ -4264,6 +4403,558 @@
           saveState(); renderListTab(); renderReportTab(); toast('Đã reset toàn bộ');
         });
       });
+    }
+
+    
+    /* =====================================================================
+       THỐNG KÊ MÔ TẢ CHI TIẾT (CHUẨN EXCEL ANALYSIS TOOLPAK)
+       ===================================================================== */
+    function studentT95(df) {
+      // Bảng tra t_{0.025, df} chính xác cao cho độ tin cậy 95%
+      const table = {
+        1:12.7062, 2:4.3027, 3:3.1824, 4:2.7764, 5:2.5706, 6:2.4469, 7:2.3646, 8:2.3060,
+        9:2.2622, 10:2.2281, 11:2.2010, 12:2.1788, 13:2.1604, 14:2.1448, 15:2.1314,
+        16:2.1199, 17:2.1098, 18:2.1009, 19:2.0930, 20:2.0860, 21:2.0796, 22:2.0739,
+        23:2.0687, 24:2.0639, 25:2.0595, 26:2.0555, 27:2.0518, 28:2.0484, 29:2.0452, 30:2.0423
+      };
+      if (df <= 0) return NaN;
+      if (table[df]) return table[df];
+      if (df <= 40) return 2.0423 + (2.0211 - 2.0423) * (df - 30) / 10;
+      if (df <= 60) return 2.0211 + (2.0003 - 2.0211) * (df - 40) / 20;
+      if (df <= 120) return 2.0003 + (1.9799 - 2.0003) * (df - 60) / 60;
+      return 1.96 + 2.4 / df;
+    }
+
+    function calcDescriptiveStats(rawArr) {
+      const arr = rawArr.filter(x => Number.isFinite(x)).slice().sort((a, b) => a - b);
+      const n = arr.length;
+      if (n === 0) return null;
+      const sum = arr.reduce((a, b) => a + b, 0);
+      const mean = sum / n;
+      const min = arr[0];
+      const max = arr[n - 1];
+      const range = max - min;
+      const median = n % 2 === 1 ? arr[(n - 1) / 2] : (arr[n / 2 - 1] + arr[n / 2]) / 2;
+
+      // Mode (Yếu vị)
+      const freq = new Map();
+      let maxFreq = 0;
+      arr.forEach(v => {
+        const key = Number(v.toFixed(6));
+        const c = (freq.get(key) || 0) + 1;
+        freq.set(key, c);
+        if (c > maxFreq) maxFreq = c;
+      });
+      let mode = null;
+      if (maxFreq > 1) {
+        const modes = [];
+        freq.forEach((c, k) => { if (c === maxFreq) modes.push(k); });
+        mode = modes[0];
+      }
+
+      const ss = arr.reduce((s, x) => s + Math.pow(x - mean, 2), 0);
+      const variance = n > 1 ? ss / (n - 1) : NaN;
+      const sd = n > 1 ? Math.sqrt(variance) : NaN;
+      const se = n > 1 ? sd / Math.sqrt(n) : NaN;
+      const cv = (Number.isFinite(sd) && mean > 0) ? (sd / mean) * 100 : NaN;
+
+      // Skewness (cùng công thức Excel SKEW)
+      let skew = NaN;
+      if (n >= 3 && sd > 0) {
+        const m3 = arr.reduce((s, x) => s + Math.pow((x - mean) / sd, 3), 0);
+        skew = (n / ((n - 1) * (n - 2))) * m3;
+      }
+
+      // Excess Kurtosis (cùng công thức Excel KURT)
+      let kurt = NaN;
+      if (n >= 4 && sd > 0) {
+        const m4 = arr.reduce((s, x) => s + Math.pow((x - mean) / sd, 4), 0);
+        kurt = ((n * (n + 1)) / ((n - 1) * (n - 2) * (n - 3))) * m4 - (3 * Math.pow(n - 1, 2)) / ((n - 2) * (n - 3));
+      }
+
+      const conf95 = n >= 2 ? studentT95(n - 1) * se : NaN;
+
+      return {
+        n, sum, mean, se, median, mode, sd, variance, cv,
+        kurt, skew, range, min, max, largest1: max, smallest1: min, conf95
+      };
+    }
+
+    function getDescDataset() {
+      const siteSel = document.getElementById('descSiteSelect');
+      const lotSel = document.getElementById('descLotSelect');
+      const scopeSite = siteSel ? siteSel.value : 'all';
+      const scopeLot = lotSel ? lotSel.value : 'jvf';
+      const sites = scopeSite === 'all' ? state.sites : state.sites.filter(s => s.id === scopeSite);
+      const lotKeys = scopeLot === 'both' ? ['jvf', 'dc'] : [scopeLot];
+
+      const hVals = [], dVals = [], wVals = [], kVals = [], densVals = [];
+      sites.forEach(s => {
+        lotKeys.forEach(lk => {
+          const lot = s.lots[lk];
+          if (!lot) return;
+          (lot.plots || []).forEach(p => {
+            const area = getPlotArea(lot, p);
+            const stalks = calcPlotStalks(p);
+            if (area > 0 && stalks > 0) densVals.push(stalks / area);
+            (p.plants || []).forEach(pl => {
+              if (pl.excluded) return;
+              const hm = calcPlantHm(pl);
+              const dcm = calcPlantDcm(pl);
+              if (hm > 0) hVals.push(hm);
+              if (dcm > 0) dVals.push(dcm);
+              if (pl.w && numOr(pl.w, 0) > 0) wVals.push(numOr(pl.w, 0));
+              const kv = calcPlantK(pl);
+              if (kv !== null) kVals.push(kv);
+            });
+          });
+        });
+      });
+      return {
+        H: calcDescriptiveStats(hVals),
+        D: calcDescriptiveStats(dVals),
+        W: calcDescriptiveStats(wVals),
+        K: calcDescriptiveStats(kVals),
+        N: calcDescriptiveStats(densVals)
+      };
+    }
+
+    function fmtStat(v, dec = 2) {
+      if (v === null || v === undefined) return 'Không có';
+      if (!Number.isFinite(v)) return '--';
+      return v.toFixed(dec).replace('.', ',');
+    }
+
+    function renderDescriptiveStats() {
+      const box = document.getElementById('reportDescStatsTable');
+      if (!box) return;
+      const ds = getDescDataset();
+      const rowsDef = [
+        { vi: 'Giá trị trung bình', en: 'Mean', fn: s => s.mean, dec: 2 },
+        { vi: 'Sai số chuẩn', en: 'Standard Error', fn: s => s.se, dec: 3 },
+        { vi: 'Trung vị', en: 'Median', fn: s => s.median, dec: 2 },
+        { vi: 'Yếu vị', en: 'Mode', fn: s => s.mode, dec: 2 },
+        { vi: 'Độ lệch chuẩn mẫu', en: 'Standard Deviation', fn: s => s.sd, dec: 3 },
+        { vi: 'Phương sai mẫu', en: 'Sample Variance', fn: s => s.variance, dec: 4 },
+        { vi: 'Hệ số biến thiên', en: 'CV (%)', fn: s => s.cv, dec: 1, suf: '%' },
+        { vi: 'Độ nhọn', en: 'Kurtosis', fn: s => s.kurt, dec: 3 },
+        { vi: 'Độ lệch', en: 'Skewness', fn: s => s.skew, dec: 3 },
+        { vi: 'Khoảng biến thiên', en: 'Range', fn: s => s.range, dec: 2 },
+        { vi: 'Giá trị nhỏ nhất', en: 'Minimum', fn: s => s.min, dec: 2 },
+        { vi: 'Giá trị lớn nhất', en: 'Maximum', fn: s => s.max, dec: 2 },
+        { vi: 'Tổng', en: 'Sum', fn: s => s.sum, dec: 2 },
+        { vi: 'Số mẫu', en: 'Count (n)', fn: s => s.n, dec: 0 },
+        { vi: 'Lớn nhất (1)', en: 'Largest(1)', fn: s => s.largest1, dec: 2 },
+        { vi: 'Nhỏ nhất (1)', en: 'Smallest(1)', fn: s => s.smallest1, dec: 2 },
+        { vi: 'Độ tin cậy (95,0%)', en: 'Confidence Level (95,0%)', fn: s => s.conf95, dec: 3 }
+      ];
+
+      const cols = [
+        { key: 'H', label: 'H (m)', decOffset: 0 },
+        { key: 'D', label: 'D (cm)', decOffset: 0 },
+        { key: 'W', label: 'W (kg)', decOffset: 0 },
+        { key: 'K', label: 'Hệ số K', decOffset: 2 },
+        { key: 'N', label: 'Mật độ N (cây/m²)', decOffset: 0 }
+      ];
+
+      if (!ds.H && !ds.D && !ds.W && !ds.K && !ds.N) {
+        box.innerHTML = `<div class="muted" style="padding:12px; text-align:center;">Chưa có dữ liệu hợp lệ cho phạm vi đã chọn.</div>`;
+        return;
+      }
+
+      const bodyHtml = rowsDef.map(rd => {
+        const tds = cols.map(c => {
+          const st = ds[c.key];
+          if (!st) return `<td class="num muted">--</td>`;
+          const val = rd.fn(st);
+          const dec = rd.dec === 0 ? 0 : Math.min(4, rd.dec + (rd.en === 'Mean' || rd.en === 'Median' || rd.en === 'Mode' || rd.en === 'Range' || rd.en === 'Minimum' || rd.en === 'Maximum' || rd.en === 'Largest(1)' || rd.en === 'Smallest(1)' ? c.decOffset : (c.key === 'K' && rd.dec <= 3 ? 1 : 0)));
+          const str = fmtStat(val, dec);
+          return `<td class="num">${str === '--' || str === 'Không có' ? `<span class="muted">${str}</span>` : str + (rd.suf || '')}</td>`;
+        }).join('');
+        return `<tr><td class="metric-col">${rd.vi}<span class="desc-sub">${rd.en}</span></td>${tds}</tr>`;
+      }).join('');
+
+      box.innerHTML = `<table class="desc-table">
+        <thead><tr><th class="metric-col">Chỉ số thống kê</th>${cols.map(c => `<th class="num">${c.label}</th>`).join('')}</tr></thead>
+        <tbody>${bodyHtml}</tbody>
+      </table>`;
+    }
+
+    function copyDescriptiveStatsTSV() {
+      const ds = getDescDataset();
+      const siteSel = document.getElementById('descSiteSelect');
+      const lotSel = document.getElementById('descLotSelect');
+      const title = `Thống kê mô tả | ${siteSel?.selectedOptions[0]?.text || 'Tất cả'} | ${lotSel?.selectedOptions[0]?.text || ''}`;
+      const rowsDef = [
+        ['Giá trị trung bình (Mean)', s => s.mean, 2],
+        ['Sai số chuẩn (Standard Error)', s => s.se, 3],
+        ['Trung vị (Median)', s => s.median, 2],
+        ['Yếu vị (Mode)', s => s.mode, 2],
+        ['Độ lệch chuẩn mẫu (Standard Deviation)', s => s.sd, 3],
+        ['Phương sai mẫu (Sample Variance)', s => s.variance, 4],
+        ['Hệ số biến thiên (CV%)', s => s.cv, 1],
+        ['Độ nhọn (Kurtosis)', s => s.kurt, 3],
+        ['Độ lệch (Skewness)', s => s.skew, 3],
+        ['Khoảng biến thiên (Range)', s => s.range, 2],
+        ['Giá trị nhỏ nhất (Minimum)', s => s.min, 2],
+        ['Giá trị lớn nhất (Maximum)', s => s.max, 2],
+        ['Tổng (Sum)', s => s.sum, 2],
+        ['Số mẫu (Count)', s => s.n, 0],
+        ['Lớn nhất (1) (Largest(1))', s => s.largest1, 2],
+        ['Nhỏ nhất (1) (Smallest(1))', s => s.smallest1, 2],
+        ['Độ tin cậy 95,0% (Confidence Level 95,0%)', s => s.conf95, 3]
+      ];
+      const keys = ['H', 'D', 'W', 'K', 'N'];
+      const lines = [title, ['Chỉ số', 'H (m)', 'D (cm)', 'W (kg)', 'Hệ số K', 'Mật độ N'].join('	')];
+      rowsDef.forEach(([label, fn, dec]) => {
+        const vals = keys.map(k => {
+          const st = ds[k];
+          if (!st) return '';
+          const v = fn(st);
+          if (v === null || v === undefined || !Number.isFinite(v)) return '';
+          return v.toFixed(k === 'K' && dec > 0 ? Math.min(4, dec + 2) : dec);
+        });
+        lines.push([label, ...vals].join('	'));
+      });
+      copyText(lines.join('
+'), '✓ Đã copy bảng thống kê (dán thẳng vào Excel)');
+    }
+
+    /* =====================================================================
+       NHẬN DIỆN GIỌNG NÓI TIẾNG VIỆT & TỰ ĐỘNG ĐIỀN SỐ ĐO / THÔNG TIN
+       ===================================================================== */
+    let activeRec = null;
+    let activeRecTarget = null;
+
+    function normalizeSpokenViNumbers(raw) {
+      let s = String(raw || '').toLowerCase();
+      // Chuẩn hóa cách đọc số thập phân kiểu Việt: "2 mét 45", "1 ký 7", "2 phẩy 9", "2 chấm 9"
+      s = s.replace(/(\d+)\s*(?:m|mét|met)\s+(\d{1,2})/g, (_, a, b) => `${a}.${b.length === 1 ? b + '0' : b}`);
+      s = s.replace(/(\d+)\s*(?:m|mét|met)\s*rưỡi/g, (_, a) => `${a}.5`);
+      s = s.replace(/(\d+)\s*(?:ký|kg|kilogam|ki lô|cân)\s+(\d{1,2})/g, (_, a, b) => `${a}.${b}`);
+      s = s.replace(/(\d+)\s*(?:ký|kg|kilogam|cân)\s*rưỡi/g, (_, a) => `${a}.5`);
+      s = s.replace(/(\d+)\s*(?:phẩy|chấm|điểm|,)\s*(\d+)/g, '$1.$2');
+      s = s.replace(/\s+rưỡi/g, '.5');
+      // Thay một số từ số cơ bản
+      const wordMap = [
+        [/không/g, '0'], [/một/g, '1'], [/hai/g, '2'], [/ba/g, '3'],
+        [/bốn/g, '4'], [/năm/g, '5'], [/sáu/g, '6'], [/bảy/g, '7'],
+        [/tám/g, '8'], [/chín/g, '9'], [/mười/g, '10']
+      ];
+      wordMap.forEach(([re, rep]) => { s = s.replace(re, rep); });
+      return s;
+    }
+
+    function setVoiceBtnState(target, isRec, statusHtml = null) {
+      const map = {
+        site:  { btn: 'voiceSiteBtn',  txt: 'voiceSiteText',  st: 'voiceSiteStatus',  idle: '🎤 Đọc' },
+        count: { btn: 'voiceCountBtn', txt: 'voiceCountText', st: 'voiceCountStatus', idle: '🎤 Đọc cây' },
+        plant: { btn: 'voicePlantBtn', txt: 'voicePlantText', st: 'voicePlantStatus', idle: '🎤 Đọc H/D' }
+      };
+      const cfg = map[target];
+      if (!cfg) return;
+      const btn = document.getElementById(cfg.btn);
+      if (btn) {
+        btn.classList.toggle('recording', isRec);
+        btn.textContent = isRec ? '⏹ Dừng' : cfg.idle;
+      }
+      if (statusHtml !== null) {
+        const st = document.getElementById(cfg.st);
+        if (st) st.innerHTML = statusHtml;
+      }
+    }
+
+    function stopVoice() {
+      if (activeRec) {
+        try { activeRec.stop(); } catch (e) {}
+      }
+      if (activeRecTarget) setVoiceBtnState(activeRecTarget, false);
+      activeRec = null;
+      activeRecTarget = null;
+    }
+
+    function toggleVoice(target) {
+      if (activeRec && activeRecTarget === target) {
+        stopVoice();
+        return;
+      }
+      stopVoice();
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        setVoiceBtnState(target, false, '⚠️ Trình duyệt này không hỗ trợ micro trực tiếp. Hãy chạm vào ô nhập bên cạnh và dùng <b>nút micro trên bàn phím iPhone</b>, sau đó bấm Điền/Nhập.');
+        toast('Hãy dùng micro bàn phím iPhone');
+        return;
+      }
+      const inputId = target === 'site' ? 'voiceSiteText' : (target === 'count' ? 'voiceCountText' : 'voicePlantText');
+      try {
+        const rec = new SR();
+        rec.lang = 'vi-VN';
+        rec.interimResults = true;
+        rec.continuous = false;
+        rec.maxAlternatives = 1;
+        activeRec = rec;
+        activeRecTarget = target;
+        setVoiceBtnState(target, true, '🔴 Đang nghe tiếng Việt... Hãy đọc rõ số liệu.');
+
+        let finalTranscript = '';
+        rec.onresult = (ev) => {
+          let interim = '';
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            const tr = ev.results[i][0].transcript;
+            if (ev.results[i].isFinal) finalTranscript += tr + ' ';
+            else interim += tr;
+          }
+          const inp = document.getElementById(inputId);
+          if (inp) inp.value = (finalTranscript + interim).trim();
+        };
+        rec.onerror = (ev) => {
+          const msg = ev.error === 'not-allowed'
+            ? 'Chưa cấp quyền Micro. Vào Cài đặt Safari → Micro → Cho phép, hoặc dùng micro bàn phím iPhone.'
+            : (ev.error === 'no-speech' ? 'Không nghe thấy giọng nói. Hãy bấm thử lại.' : `Lỗi nhận diện: ${ev.error}`);
+          setVoiceBtnState(target, false, '⚠️ ' + msg);
+          activeRec = null; activeRecTarget = null;
+        };
+        rec.onend = () => {
+          const curTarget = activeRecTarget;
+          const inp = document.getElementById(inputId);
+          const val = (inp?.value || finalTranscript).trim();
+          activeRec = null;
+          activeRecTarget = null;
+          if (curTarget) {
+            setVoiceBtnState(curTarget, false);
+            if (val) {
+              if (curTarget === 'site') applySiteVoiceText();
+              else if (curTarget === 'count') applyCountVoiceText();
+              else if (curTarget === 'plant') applyPlantVoiceText();
+            }
+          }
+        };
+        rec.start();
+      } catch (err) {
+        setVoiceBtnState(target, false, '⚠️ Không mở được micro. Hãy dùng nút micro trên bàn phím iPhone.');
+      }
+    }
+
+    function applySiteVoiceText() {
+      const raw = (document.getElementById('voiceSiteText')?.value || '').trim();
+      if (!raw) { toast('Chưa có nội dung để phân tích'); return; }
+      const filled = [];
+
+      // SĐT
+      const phoneMatch = raw.replace(/[.\-\s]+/g, ' ').match(/(0\d[\d\s]{7,11}\d)/);
+      if (phoneMatch) {
+        const ph = phoneMatch[1].replace(/\s+/g, '');
+        if (ph.length >= 9 && ph.length <= 11) {
+          document.getElementById('sm_phone').value = ph;
+          filled.push(`SĐT: <b>${esc(ph)}</b>`);
+        }
+      }
+
+      // Giống mía
+      const varMatch = raw.match(/(?:giống(?:\s*mía)?)\s*[:\-]?\s*([A-Za-zÀ-ỹ0-9\-]+)/i);
+      if (varMatch) {
+        const v = varMatch[1].toUpperCase();
+        document.getElementById('sm_variety').value = v;
+        filled.push(`Giống: <b>${esc(v)}</b>`);
+      } else {
+        const knownVars = ['KK3', 'K88-92', 'ROC16', 'ROC11', 'ROC22', 'DLM24', 'VĐ86-368', 'QĐ11', 'CO775'];
+        const foundV = knownVars.find(kv => raw.toUpperCase().includes(kv));
+        if (foundV) {
+          document.getElementById('sm_variety').value = foundV;
+          filled.push(`Giống: <b>${esc(foundV)}</b>`);
+        }
+      }
+
+      // Tên nông dân
+      const nameMatch = raw.match(/(?:nông dân|chủ ruộng|tên là|tên|hộ)\s*[:\-]?\s*([^,;.]+?)(?=\s*(?:,|;|sđt|số điện thoại|điện thoại|địa điểm|tại|ở|thôn|xã|ấp|giống|ghi chú|$))/i);
+      if (nameMatch) {
+        const nm = nameMatch[1].trim();
+        document.getElementById('sm_farmerName').value = nm;
+        filled.push(`Tên: <b>${esc(nm)}</b>`);
+      }
+
+      // Địa điểm
+      const locMatch = raw.match(/(?:địa điểm|địa chỉ|tại|ở)\s*[:\-]?\s*([^;.]+?)(?=\s*(?:;|sđt|số điện thoại|điện thoại|giống|ghi chú|$))/i);
+      if (locMatch) {
+        const loc = locMatch[1].replace(/,\s*$/, '').trim();
+        document.getElementById('sm_location').value = loc;
+        filled.push(`Địa điểm: <b>${esc(loc)}</b>`);
+      }
+
+      // Ghi chú
+      const noteMatch = raw.match(/(?:ghi chú|lưu ý)\s*[:\-]?\s*(.+)$/i);
+      if (noteMatch) {
+        const nt = noteMatch[1].trim();
+        document.getElementById('sm_notes').value = nt;
+        filled.push(`Ghi chú`);
+      }
+
+      if (filled.length) {
+        setVoiceBtnState('site', false, `✓ Đã điền: ${filled.join(' • ')}`);
+        toast(`✓ Đã tự điền ${filled.length} mục`);
+      } else {
+        setVoiceBtnState('site', false, 'Chưa tách được từ khóa. Gợi ý: “Nông dân Nguyễn Văn A, SĐT 0901234567, tại xã Sơn Hội, giống KK3”.');
+      }
+    }
+
+    function applyCountVoiceText() {
+      const plot = getActivePlot();
+      const raw = (document.getElementById('voiceCountText')?.value || '').trim();
+      if (!plot || !raw) { toast('Chưa có số cây để nhập'); return; }
+      const s = normalizeSpokenViNumbers(raw);
+
+      if (plot.countMode === 'total') {
+        const nums = s.match(/\d+/g);
+        if (nums && nums.length) {
+          const val = parseInt(nums[nums.length - 1], 10);
+          plot.totalStalks = Math.max(0, val);
+          const inp = document.getElementById('totalStalksInp');
+          if (inp) inp.value = plot.totalStalks;
+          saveState();
+          refreshPlotAreaBadge(getActiveLot(), plot);
+          refreshStickyBar();
+          setVoiceBtnState('count', false, `✓ Đã nhập tổng: <b>${plot.totalStalks} cây</b>`);
+          toast(`✓ Tổng ${plot.totalStalks} cây`);
+          return;
+        }
+      }
+
+      // Chế độ theo hàng: thử bắt "hàng X số Y"
+      const pairRe = /(?:hàng|dòng|cặp)(?:\s*đôi)?\s*(\d+)\s*(?:là|có|được|=|:)?\s*(\d+)/gi;
+      const matches = [...s.matchAll(pairRe)];
+      const filled = [];
+      if (matches.length) {
+        matches.forEach(m => {
+          const rIdx = parseInt(m[1], 10) - 1;
+          const cnt = parseInt(m[2], 10);
+          if (rIdx >= 0 && rIdx < plot.rowCounts.length && Number.isFinite(cnt)) {
+            plot.rowCounts[rIdx] = Math.max(0, cnt);
+            const inp = document.getElementById('rc_' + rIdx);
+            if (inp) inp.value = plot.rowCounts[rIdx];
+            filled.push(`H${rIdx + 1}=${cnt}`);
+          }
+        });
+      } else {
+        // Nhập dãy số tuần tự: "38 37 39"
+        const nums = (s.match(/\d+/g) || []).map(x => parseInt(x, 10));
+        if (nums.length) {
+          nums.slice(0, plot.rowCounts.length).forEach((cnt, idx) => {
+            plot.rowCounts[idx] = Math.max(0, cnt);
+            const inp = document.getElementById('rc_' + idx);
+            if (inp) inp.value = plot.rowCounts[idx];
+            filled.push(`H${idx + 1}=${cnt}`);
+          });
+        }
+      }
+
+      if (filled.length) {
+        saveState();
+        refreshPlotAreaBadge(getActiveLot(), plot);
+        refreshStickyBar();
+        setVoiceBtnState('count', false, `✓ Đã điền: <b>${filled.join(', ')}</b>`);
+        toast(`✓ Đã điền ${filled.length} hàng`);
+      } else {
+        setVoiceBtnState('count', false, 'Chưa nhận được số cây. Ví dụ: “hàng 1 38, hàng 2 37” hoặc “38 37 39”.');
+      }
+    }
+
+    function applyPlantVoiceText() {
+      const raw = (document.getElementById('voicePlantText')?.value || '').trim();
+      if (!raw) { toast('Chưa có số đo để nhập'); return; }
+      const s = normalizeSpokenViNumbers(raw);
+
+      let h = null, d1 = null, d2 = null, d3 = null, w = null;
+
+      // Bắt theo nhãn
+      const mH = s.match(/(?:chiều cao|cao|h)\s*(?:là|=|:)?\s*(\d+(?:\.\d+)?)/i);
+      if (mH) h = parseFloat(mH[1]);
+
+      const mD1 = s.match(/(?:d\s*gốc|đường kính gốc|gốc)\s*(?:là|=|:)?\s*(\d+(?:\.\d+)?)/i);
+      const mD2 = s.match(/(?:d\s*giữa|đường kính giữa|giữa)\s*(?:là|=|:)?\s*(\d+(?:\.\d+)?)/i);
+      const mD3 = s.match(/(?:d\s*ngọn|gần ngọn|ngọn)\s*(?:là|=|:)?\s*(\d+(?:\.\d+)?)/i);
+      if (mD1) d1 = parseFloat(mD1[1]);
+      if (mD2) d2 = parseFloat(mD2[1]);
+      if (mD3) d3 = parseFloat(mD3[1]);
+
+      if (d1 === null) {
+        const mD = s.match(/(?:đường kính|kính|d1|d)\s*(?:là|=|:)?\s*(\d+(?:\.\d+)?)/i);
+        if (mD) d1 = parseFloat(mD[1]);
+      }
+
+      const mW = s.match(/(?:trọng lượng|cân nặng|nặng|cân|w)\s*(?:là|=|:)?\s*(\d+(?:\.\d+)?)/i);
+      if (mW) w = parseFloat(mW[1]);
+
+      // Nếu không có nhãn: lấy dãy số theo thứ tự H, D(, D2, D3), W
+      if (h === null && d1 === null && w === null) {
+        const nums = (s.match(/\d+(?:\.\d+)?/g) || []).map(parseFloat);
+        if (nums.length >= 1) h = nums[0];
+        if (nums.length >= 2) d1 = nums[1];
+        if (state.prefs.dTriple && nums.length >= 4) {
+          d2 = nums[2]; d3 = nums[3];
+          if (state.prefs.useWeight && nums.length >= 5) w = nums[4];
+        } else if (state.prefs.useWeight && nums.length >= 3) {
+          w = nums[2];
+        }
+      }
+
+      const filled = [];
+      if (h !== null && Number.isFinite(h)) {
+        // Tự đổi đơn vị nếu đọc 245 khi đang để mét hoặc 2.45 khi đang để cm
+        if (state.prefs.hUnit === 'm' && h > 15) h = h / 100;
+        if (state.prefs.hUnit === 'cm' && h > 0 && h < 10) h = h * 100;
+        const hEl = document.getElementById('pl_h');
+        if (hEl) hEl.value = String(h).replace('.', ',');
+        filled.push(`H=${fmt(h, state.prefs.hUnit === 'cm' ? 0 : 2)}${state.prefs.hUnit}`);
+      }
+      if (d1 !== null && Number.isFinite(d1)) {
+        const el = document.getElementById('pl_d1');
+        if (el) el.value = String(d1).replace('.', ',');
+        filled.push(`D=${fmt(d1, 2)}`);
+      }
+      if (state.prefs.dTriple && d2 !== null && Number.isFinite(d2)) {
+        const el = document.getElementById('pl_d2');
+        if (el) el.value = String(d2).replace('.', ',');
+        filled.push(`D2=${fmt(d2, 2)}`);
+      }
+      if (state.prefs.dTriple && d3 !== null && Number.isFinite(d3)) {
+        const el = document.getElementById('pl_d3');
+        if (el) el.value = String(d3).replace('.', ',');
+        filled.push(`D3=${fmt(d3, 2)}`);
+      }
+      if (w !== null && Number.isFinite(w)) {
+        if (!state.prefs.useWeight) {
+          state.prefs.useWeight = true;
+          saveState();
+          renderMeasureTab();
+          setTimeout(() => {
+            if (h !== null) document.getElementById('pl_h').value = String(h).replace('.', ',');
+            if (d1 !== null) document.getElementById('pl_d1').value = String(d1).replace('.', ',');
+            if (d2 !== null && document.getElementById('pl_d2')) document.getElementById('pl_d2').value = String(d2).replace('.', ',');
+            if (d3 !== null && document.getElementById('pl_d3')) document.getElementById('pl_d3').value = String(d3).replace('.', ',');
+            if (document.getElementById('pl_w')) document.getElementById('pl_w').value = String(w).replace('.', ',');
+          }, 20);
+        } else {
+          const el = document.getElementById('pl_w');
+          if (el) el.value = String(w).replace('.', ',');
+        }
+        filled.push(`W=${fmt(w, 2)}kg`);
+      }
+
+      if (filled.length) {
+        const txt = `✓ Đã điền: <b>${filled.join(' • ')}</b>`;
+        setVoiceBtnState('plant', false, txt);
+        if (state.prefs.voiceAutoSave && h !== null && d1 !== null) {
+          setTimeout(() => {
+            savePlantEntry();
+            const stEl = document.getElementById('voicePlantStatus');
+            if (stEl) stEl.innerHTML = txt + ' (đã tự lưu!)';
+          }, 80);
+        } else {
+          toast(`✓ Đã điền ${filled.join(', ')}`);
+        }
+      } else {
+        setVoiceBtnState('plant', false, 'Chưa nhận diện được số đo. Gợi ý: “cao 2 mét 45, đường kính 2 phẩy 9” hoặc “2,45 2,9”.');
+      }
     }
 
     /* KHỞI CHẠY */
